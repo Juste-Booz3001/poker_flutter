@@ -1,0 +1,68 @@
+plugins {
+    id 'com.android.application'
+    id 'kotlin-android'
+    id 'dev.flutter.flutter-gradle-plugin'
+}
+
+android {
+    namespace 'com.andreas.poker'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.andreas.poker'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+
+        // -----------------------------------------------------------------------
+        // NDK + CMake : le moteur C++ est compilé via CMake et lié en .so
+        // Dart le charge ensuite via DynamicLibrary.open('libpoker_native.so')
+        // C'est la différence clé avec la version JNI/Kotlin :
+        //   - Pas de System.loadLibrary dans Kotlin
+        //   - Pas de déclarations external fun
+        //   - Dart accède directement aux symboles C exportés
+        // -----------------------------------------------------------------------
+        ndk {
+            ndkVersion '28.2.13676358'
+            abiFilters 'arm64-v8a', 'x86_64'
+        }
+
+        externalNativeBuild {
+            cmake {
+                cppFlags '-std=c++17'
+                arguments '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path 'src/main/cpp/CMakeLists.txt'
+            version '3.22.1'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+        debug {
+            jniDebuggable true
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+}
+
+flutter {
+    source '../..'
+}

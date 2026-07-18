@@ -1,0 +1,27 @@
+name: poker_flutter
+description: Texas Hold'em Poker — moteur C++ (dart:ffi) + interface Flutter
+
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Provider pour la gestion d'état (ChangeNotifier)
+  provider: ^6.1.2
+  # dart:ffi est intégré au SDK Flutter ; le package 'ffi' ajoute les helpers
+  # Utf8, Pointer utilities, Arena allocator, etc.
+  ffi: ^2.1.3
+  # Persistance légère (victoires / défaites)
+  shared_preferences: ^2.3.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
