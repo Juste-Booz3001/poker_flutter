@@ -7,11 +7,14 @@ import 'ui/screens/game_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  // Forcer l'orientation portrait (haut ET bas, pour couvrir le cas où le
-  // téléphone est tenu à l'envers — seul le paysage est exclu).
+  // L'appli s'adapte au portrait ET au paysage (table ovale en paysage) :
+  // on ne verrouille plus l'orientation, on laisse le système gérer la
+  // rotation naturellement.
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
   ]);
   // Status bar transparente
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
@@ -71,6 +74,9 @@ class _RootNavigator extends StatelessWidget {
 
 
 
+
+
+
 // import 'package:flutter/material.dart';
 // import 'package:flutter/services.dart';
 // import 'package:provider/provider.dart';
@@ -80,8 +86,12 @@ class _RootNavigator extends StatelessWidget {
 
 // void main() {
 //   WidgetsFlutterBinding.ensureInitialized();
-//   // Forcer l'orientation portrait
-//   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+//   // Forcer l'orientation portrait (haut ET bas, pour couvrir le cas où le
+//   // téléphone est tenu à l'envers — seul le paysage est exclu).
+//   SystemChrome.setPreferredOrientations([
+//     DeviceOrientation.portraitUp,
+//     DeviceOrientation.portraitDown,
+//   ]);
 //   // Status bar transparente
 //   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
 //     statusBarColor: Colors.transparent,
@@ -135,3 +145,4 @@ class _RootNavigator extends StatelessWidget {
 //     );
 //   }
 // }
+

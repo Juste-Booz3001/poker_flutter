@@ -6,6 +6,7 @@ import '../../engine/game_state.dart';
 import '../../providers/game_provider.dart';
 import '../widgets/playing_card.dart';
 import '../widgets/player_tile.dart';
+import '../widgets/poker_table_view.dart';
 
 const _gold       = Color(0xFFF59E0B);
 const _tableDark  = Color(0xFF0A1628);
@@ -26,23 +27,11 @@ class GameScreen extends StatelessWidget {
       backgroundColor: _tableDark,
       body: SafeArea(
         child: Stack(children: [
-          Column(children: [
-            _TopBar(state),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                child: Column(children: [
-                  _BotGrid(state, gp),
-                  const SizedBox(height: 8),
-                  _FeltZone(state),
-                  const SizedBox(height: 8),
-                  _HumanZone(state, gp),
-                  const SizedBox(height: 8),
-                  _ActionLog(state.log),
-                ]),
-              ),
-            ),
-          ]),
+          OrientationBuilder(
+            builder: (context, orientation) => orientation == Orientation.landscape
+                ? _LandscapeLayout(state, gp)
+                : _PortraitLayout(state, gp),
+          ),
           if (gp.loading)
             Container(
               color: Colors.black45,
@@ -52,6 +41,49 @@ class GameScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+// ── Disposition portrait (verticale, inchangée) ─────────────────────────────
+class _PortraitLayout extends StatelessWidget {
+  final GameState state;
+  final GameProvider gp;
+  const _PortraitLayout(this.state, this.gp);
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    _TopBar(state),
+    Expanded(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        child: Column(children: [
+          _BotGrid(state, gp),
+          const SizedBox(height: 8),
+          _FeltZone(state),
+          const SizedBox(height: 8),
+          _HumanZone(state, gp),
+          const SizedBox(height: 8),
+          _ActionLog(state.log),
+        ]),
+      ),
+    ),
+  ]);
+}
+
+// ── Disposition paysage (table ovale avec sièges disposés en cercle) ───────
+class _LandscapeLayout extends StatelessWidget {
+  final GameState state;
+  final GameProvider gp;
+  const _LandscapeLayout(this.state, this.gp);
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    _TopBar(state),
+    Expanded(child: PokerTableView(state: state)),
+    Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: _ActionPanel(state, gp),
+    ),
+  ]);
 }
 
 // ── Top bar ───────────────────────────────────────────────────────────────────
@@ -298,24 +330,35 @@ class _HumanZone extends StatelessWidget {
         isWinner: winners.contains(human.id),
       ),
       const SizedBox(height: 8),
-      // Boutons d'action
-      if (state.gameOver)
-        _GameOverPanel(state, gp)
-      else if (state.phase == 'HAND_OVER')
-        _NextHandBtn(gp)
-      else if (state.isHumanTurn)
-        ActionBar(
-          toCall: state.toCall, minRaiseTo: state.minRaiseTo,
-          maxChips: human.chips + human.bet, pot: state.pot,
-          onFold: gp.fold, onCheck: gp.check, onCall: gp.call,
-          onRaise: gp.raise,
-        )
-      else
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 10),
-          child: Text('En attente des bots...', style: TextStyle(color: Colors.grey, fontSize: 12)),
-        ),
+      _ActionPanel(state, gp),
     ]);
+  }
+}
+
+// ── Panneau d'actions (partagé entre les dispositions portrait et paysage) ─
+class _ActionPanel extends StatelessWidget {
+  final GameState state;
+  final GameProvider gp;
+  const _ActionPanel(this.state, this.gp);
+
+  @override
+  Widget build(BuildContext context) {
+    final human = state.humanPlayer;
+
+    if (state.gameOver) return _GameOverPanel(state, gp);
+    if (state.phase == 'HAND_OVER') return _NextHandBtn(gp);
+    if (state.isHumanTurn && human != null) {
+      return ActionBar(
+        toCall: state.toCall, minRaiseTo: state.minRaiseTo,
+        maxChips: human.chips + human.bet, pot: state.pot,
+        onFold: gp.fold, onCheck: gp.check, onCall: gp.call,
+        onRaise: gp.raise,
+      );
+    }
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: 10),
+      child: Text('En attente des bots...', style: TextStyle(color: Colors.grey, fontSize: 12)),
+    );
   }
 }
 
@@ -408,7 +451,14 @@ class _ActionLog extends StatelessWidget {
 
 
 
+
+
+
+
+
+// import 'dart:io' show Platform, exit;
 // import 'package:flutter/material.dart';
+// import 'package:flutter/services.dart' show SystemNavigator;
 // import 'package:provider/provider.dart';
 // import '../../engine/game_state.dart';
 // import '../../providers/game_provider.dart';
@@ -474,6 +524,7 @@ class _ActionLog extends StatelessWidget {
 //     child: Row(
 //       mainAxisAlignment: MainAxisAlignment.spaceBetween,
 //       children: [
+//         _GameMenuButton(),
 //         Text('Main #${state.handNumber}',
 //           style: const TextStyle(color: Color(0xFF475569), fontSize: 12)),
 //         Row(children: [
@@ -495,6 +546,102 @@ class _ActionLog extends StatelessWidget {
 //         ),
 //       ],
 //     ),
+//   );
+// }
+
+// // ── Menu partie (quitter / accueil / recommencer) ───────────────────────────
+// class _GameMenuButton extends StatelessWidget {
+//   const _GameMenuButton();
+
+//   Future<void> _confirmAndRun(
+//     BuildContext context, {
+//     required String title,
+//     required String message,
+//     required String confirmLabel,
+//     required VoidCallback onConfirm,
+//   }) async {
+//     final confirmed = await showDialog<bool>(
+//       context: context,
+//       builder: (ctx) => AlertDialog(
+//         backgroundColor: const Color(0xFF111827),
+//         title: Text(title, style: const TextStyle(color: Colors.white)),
+//         content: Text(message, style: const TextStyle(color: Color(0xFF94A3B8))),
+//         actions: [
+//           TextButton(
+//             onPressed: () => Navigator.pop(ctx, false),
+//             child: const Text('Annuler', style: TextStyle(color: Color(0xFF94A3B8))),
+//           ),
+//           TextButton(
+//             onPressed: () => Navigator.pop(ctx, true),
+//             child: Text(confirmLabel, style: const TextStyle(color: _gold, fontWeight: FontWeight.w700)),
+//           ),
+//         ],
+//       ),
+//     );
+//     if (confirmed == true) onConfirm();
+//   }
+
+//   void _quit() {
+//     if (Platform.isAndroid || Platform.isIOS) {
+//       SystemNavigator.pop();
+//     } else {
+//       exit(0);
+//     }
+//   }
+
+//   @override
+//   Widget build(BuildContext context) {
+//     final gp = context.read<GameProvider>();
+//     return PopupMenuButton<String>(
+//       icon: const Icon(Icons.menu, color: Colors.white, size: 20),
+//       color: const Color(0xFF111827),
+//       onSelected: (value) {
+//         switch (value) {
+//           case 'restart':
+//             _confirmAndRun(context,
+//               title: 'Recommencer la partie ?',
+//               message: 'La partie en cours sera perdue et une nouvelle main démarrera avec les mêmes réglages.',
+//               confirmLabel: 'Recommencer',
+//               onConfirm: gp.restartGame);
+//             break;
+//           case 'home':
+//             _confirmAndRun(context,
+//               title: 'Retourner à l\'accueil ?',
+//               message: 'La partie en cours sera abandonnée.',
+//               confirmLabel: 'Accueil',
+//               onConfirm: gp.returnToHome);
+//             break;
+//           case 'quit':
+//             _confirmAndRun(context,
+//               title: 'Quitter l\'application ?',
+//               message: 'La partie en cours sera perdue.',
+//               confirmLabel: 'Quitter',
+//               onConfirm: _quit);
+//             break;
+//         }
+//       },
+//       itemBuilder: (_) => const [
+//         PopupMenuItem(value: 'restart', child: _MenuRow(Icons.refresh, 'Recommencer')),
+//         PopupMenuItem(value: 'home', child: _MenuRow(Icons.home, 'Accueil')),
+//         PopupMenuItem(value: 'quit', child: _MenuRow(Icons.exit_to_app, 'Quitter')),
+//       ],
+//     );
+//   }
+// }
+
+// class _MenuRow extends StatelessWidget {
+//   final IconData icon;
+//   final String label;
+//   const _MenuRow(this.icon, this.label);
+
+//   @override
+//   Widget build(BuildContext context) => Row(
+//     mainAxisSize: MainAxisSize.min,
+//     children: [
+//       Icon(icon, size: 18, color: Colors.white),
+//       const SizedBox(width: 10),
+//       Text(label, style: const TextStyle(color: Colors.white)),
+//     ],
 //   );
 // }
 
@@ -716,3 +863,4 @@ class _ActionLog extends StatelessWidget {
 //     ),
 //   );
 // }
+

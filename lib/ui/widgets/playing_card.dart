@@ -148,6 +148,10 @@ class _EmptySlot extends StatelessWidget {
 }
 
 
+
+
+
+
 // import 'package:flutter/material.dart';
 
 // // Format code carte (retourné par le C++) :
@@ -272,7 +276,6 @@ class _EmptySlot extends StatelessWidget {
 //     return Row(
 //       mainAxisSize: MainAxisSize.min,
 //       children: List.generate(slots, (i) {
-//         if (i > 0) final spacer = SizedBox(width: spacing);
 //         return Padding(
 //           padding: EdgeInsets.only(left: i > 0 ? spacing : 0),
 //           child: i < cards.length
@@ -293,7 +296,6 @@ class _EmptySlot extends StatelessWidget {
 //     width: width, height: width * 1.42,
 //     decoration: BoxDecoration(
 //       borderRadius: BorderRadius.circular(6),
-//       // border: Border.all(color: Colors.white18, width: 1),
 //       border: Border.all(color: Colors.white.withOpacity(0.18), width: 1),
 //     ),
 //   );
