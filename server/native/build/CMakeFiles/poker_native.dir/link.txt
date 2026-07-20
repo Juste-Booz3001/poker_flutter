@@ -1,0 +1,1 @@
+/bin/c++ -fPIC -Wl,--dependency-file=CMakeFiles/poker_native.dir/link.d -shared -Wl,-soname,libpoker_native.so -o libpoker_native.so CMakeFiles/poker_native.dir/home/justebooz/Documents/Projet/flutter/poker_flutter/android/app/src/main/cpp/poker_engine.cpp.o CMakeFiles/poker_native.dir/home/justebooz/Documents/Projet/flutter/poker_flutter/android/app/src/main/cpp/poker_ffi.cpp.o
