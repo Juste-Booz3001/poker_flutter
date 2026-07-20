@@ -289,23 +289,38 @@ class _ResultBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final result = state.handResult!;
-    final winnerNames = result.winners
-        .map((id) => state.players.firstWhere((p) => p.id == id).name)
-        .join(', ');
+    final winnerPlayers = result.winners
+        .map((id) => state.players.firstWhere((p) => p.id == id))
+        .toList();
+    final winnerNames = winnerPlayers.map((p) => p.name).join(', ');
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 400),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(
         color: _gold.withOpacity(0.12),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: _gold.withOpacity(0.35)),
       ),
-      child: Text(
-        '🏆 $winnerNames — ${result.handTypeLabel}',
-        style: const TextStyle(color: _gold, fontWeight: FontWeight.w600, fontSize: 13),
-        textAlign: TextAlign.center,
-      ),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text(
+          '🏆 $winnerNames — ${result.handTypeLabel}',
+          style: const TextStyle(color: _gold, fontWeight: FontWeight.w600, fontSize: 13),
+          textAlign: TextAlign.center,
+        ),
+        // Main du/des gagnant(s) affichée en grand, révélée par le flip.
+        if (result.showdown && winnerPlayers.any((p) => p.holeCards.isNotEmpty)) ...[
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 16, runSpacing: 8, alignment: WrapAlignment.center,
+            children: [
+              for (final w in winnerPlayers)
+                if (w.holeCards.isNotEmpty)
+                  CardRow(cards: w.holeCards, cardWidth: 56, spacing: 6),
+            ],
+          ),
+        ],
+      ]),
     );
   }
 }
@@ -464,6 +479,7 @@ class _ActionLog extends StatelessWidget {
 // import '../../providers/game_provider.dart';
 // import '../widgets/playing_card.dart';
 // import '../widgets/player_tile.dart';
+// import '../widgets/poker_table_view.dart';
 
 // const _gold       = Color(0xFFF59E0B);
 // const _tableDark  = Color(0xFF0A1628);
@@ -484,23 +500,11 @@ class _ActionLog extends StatelessWidget {
 //       backgroundColor: _tableDark,
 //       body: SafeArea(
 //         child: Stack(children: [
-//           Column(children: [
-//             _TopBar(state),
-//             Expanded(
-//               child: SingleChildScrollView(
-//                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-//                 child: Column(children: [
-//                   _BotGrid(state, gp),
-//                   const SizedBox(height: 8),
-//                   _FeltZone(state),
-//                   const SizedBox(height: 8),
-//                   _HumanZone(state, gp),
-//                   const SizedBox(height: 8),
-//                   _ActionLog(state.log),
-//                 ]),
-//               ),
-//             ),
-//           ]),
+//           OrientationBuilder(
+//             builder: (context, orientation) => orientation == Orientation.landscape
+//                 ? _LandscapeLayout(state, gp)
+//                 : _PortraitLayout(state, gp),
+//           ),
 //           if (gp.loading)
 //             Container(
 //               color: Colors.black45,
@@ -510,6 +514,49 @@ class _ActionLog extends StatelessWidget {
 //       ),
 //     );
 //   }
+// }
+
+// // ── Disposition portrait (verticale, inchangée) ─────────────────────────────
+// class _PortraitLayout extends StatelessWidget {
+//   final GameState state;
+//   final GameProvider gp;
+//   const _PortraitLayout(this.state, this.gp);
+
+//   @override
+//   Widget build(BuildContext context) => Column(children: [
+//     _TopBar(state),
+//     Expanded(
+//       child: SingleChildScrollView(
+//         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+//         child: Column(children: [
+//           _BotGrid(state, gp),
+//           const SizedBox(height: 8),
+//           _FeltZone(state),
+//           const SizedBox(height: 8),
+//           _HumanZone(state, gp),
+//           const SizedBox(height: 8),
+//           _ActionLog(state.log),
+//         ]),
+//       ),
+//     ),
+//   ]);
+// }
+
+// // ── Disposition paysage (table ovale avec sièges disposés en cercle) ───────
+// class _LandscapeLayout extends StatelessWidget {
+//   final GameState state;
+//   final GameProvider gp;
+//   const _LandscapeLayout(this.state, this.gp);
+
+//   @override
+//   Widget build(BuildContext context) => Column(children: [
+//     _TopBar(state),
+//     Expanded(child: PokerTableView(state: state)),
+//     Padding(
+//       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+//       child: _ActionPanel(state, gp),
+//     ),
+//   ]);
 // }
 
 // // ── Top bar ───────────────────────────────────────────────────────────────────
@@ -756,24 +803,35 @@ class _ActionLog extends StatelessWidget {
 //         isWinner: winners.contains(human.id),
 //       ),
 //       const SizedBox(height: 8),
-//       // Boutons d'action
-//       if (state.gameOver)
-//         _GameOverPanel(state, gp)
-//       else if (state.phase == 'HAND_OVER')
-//         _NextHandBtn(gp)
-//       else if (state.isHumanTurn)
-//         ActionBar(
-//           toCall: state.toCall, minRaiseTo: state.minRaiseTo,
-//           maxChips: human.chips + human.bet, pot: state.pot,
-//           onFold: gp.fold, onCheck: gp.check, onCall: gp.call,
-//           onRaise: gp.raise,
-//         )
-//       else
-//         const Padding(
-//           padding: EdgeInsets.symmetric(vertical: 10),
-//           child: Text('En attente des bots...', style: TextStyle(color: Colors.grey, fontSize: 12)),
-//         ),
+//       _ActionPanel(state, gp),
 //     ]);
+//   }
+// }
+
+// // ── Panneau d'actions (partagé entre les dispositions portrait et paysage) ─
+// class _ActionPanel extends StatelessWidget {
+//   final GameState state;
+//   final GameProvider gp;
+//   const _ActionPanel(this.state, this.gp);
+
+//   @override
+//   Widget build(BuildContext context) {
+//     final human = state.humanPlayer;
+
+//     if (state.gameOver) return _GameOverPanel(state, gp);
+//     if (state.phase == 'HAND_OVER') return _NextHandBtn(gp);
+//     if (state.isHumanTurn && human != null) {
+//       return ActionBar(
+//         toCall: state.toCall, minRaiseTo: state.minRaiseTo,
+//         maxChips: human.chips + human.bet, pot: state.pot,
+//         onFold: gp.fold, onCheck: gp.check, onCall: gp.call,
+//         onRaise: gp.raise,
+//       );
+//     }
+//     return const Padding(
+//       padding: EdgeInsets.symmetric(vertical: 10),
+//       child: Text('En attente des bots...', style: TextStyle(color: Colors.grey, fontSize: 12)),
+//     );
 //   }
 // }
 
@@ -863,4 +921,3 @@ class _ActionLog extends StatelessWidget {
 //     ),
 //   );
 // }
-
